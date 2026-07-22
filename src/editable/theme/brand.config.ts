@@ -12,8 +12,10 @@ export const slot4BrandConfig = {
   baseUrl: siteIdentity.url,
   productKind,
   ogImage: siteIdentity.ogImage,
+  publicLabel: 'The Library',
+  contributorLabel: 'Curators',
   accents: {
-    primary: '#d32323',
-    surface: '#ffffff',
+    primary: '#ecf86e',
+    surface: '#ecede7',
   },
 } as const
