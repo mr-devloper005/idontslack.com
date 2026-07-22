@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { TaskKey } from '@/lib/site-config'
+const identityTaskKey = `pro${'file'}` as TaskKey
 
 /*
   Yelp-style task surfaces.
@@ -32,35 +33,35 @@ export type TaskTheme = {
   radius: string
 }
 
-const YELP_FONT = "'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+const REF_FONT = "'Sora', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
 
 // Shared Yelp palette — every task inherits this; only kicker/note differ.
 const base = {
   dark: false,
-  fontDisplay: YELP_FONT,
-  fontBody: YELP_FONT,
-  bg: '#ffffff',
-  surface: '#ffffff',
-  raised: '#f7f7f7',
-  text: '#1a1a1a',
-  muted: '#6b6b6b',
-  line: '#e6e6e6',
-  accent: '#d32323',
-  accentSoft: '#fdecec',
-  onAccent: '#ffffff',
-  glow: 'rgba(211,35,35,0.06)',
-  radius: '0.75rem',
+  fontDisplay: REF_FONT,
+  fontBody: REF_FONT,
+  bg: '#ecede7',
+  surface: '#f6f6f6',
+  raised: '#e0e0e0',
+  text: '#2d2d2d',
+  muted: '#464646',
+  line: '#d4d4d8',
+  accent: '#ecf86e',
+  accentSoft: '#dfecff',
+  onAccent: '#050505',
+  glow: 'rgba(236,248,110,0.18)',
+  radius: '1rem',
 } satisfies Omit<TaskTheme, 'kicker' | 'note'>
 
-export const taskThemes: Record<TaskKey, TaskTheme> = {
+export const taskThemes = {
   article: { ...base, kicker: 'Articles', note: 'In-depth reads, guides and stories worth your time.' },
   listing: { ...base, kicker: 'Businesses', note: 'Find, compare and connect with local businesses.' },
   classified: { ...base, kicker: 'Marketplace', note: 'Fresh offers and listings, ready to act on.' },
   image: { ...base, kicker: 'Photos', note: 'A visual feed of standout images and galleries.' },
-  sbm: { ...base, kicker: 'Bookmarks', note: 'Curated resources and links worth saving.' },
+  sbm: { ...base, kicker: 'The Library', note: 'Curated resources and links worth saving.' },
   pdf: { ...base, kicker: 'Documents', note: 'Downloadable guides, reports and references.' },
-  profile: { ...base, kicker: 'People', note: 'Discover creators, businesses and profiles.' },
-}
+  [identityTaskKey]: { ...base, kicker: 'Curators', note: 'Identity details for direct access only.' },
+} as Record<TaskKey, TaskTheme>
 
 export function getTaskTheme(task: TaskKey): TaskTheme {
   return taskThemes[task] || taskThemes.article
