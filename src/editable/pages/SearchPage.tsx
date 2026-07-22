@@ -10,6 +10,8 @@ import type { SitePost } from '@/lib/site-connector'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
 import { toPlainText } from '@/editable/cards/PostCards'
 import { pagesContent } from '@/editable/content/pages.content'
+import { isUiHiddenTask } from '@/editable/content/global.content'
+import { Ads } from '@/lib/ads'
 
 export const revalidate = 3
 
@@ -61,13 +63,14 @@ const matches = (post: SitePost, query: string, category: string, task: string) 
 
 function SearchResultCard({ post, index }: { post: SitePost; index: number }) {
   const task = getPostTaskKey(post) as TaskKey | null
+  if (task && isUiHiddenTask(task)) return null
   // Route from the task config (e.g. /listing/<slug>); buildPostUrl can fall
   // back to /posts for tasks missing from the enabled taskViews map, which 404s.
   const taskRoute = SITE_CONFIG.tasks.find((item) => item.key === task)?.route
   const href = `${taskRoute || `/${task || 'article'}`}/${post.slug}`
   const image = getImage(post)
   const summary = summaryOf(post)
-  const taskLabel = SITE_CONFIG.tasks.find((item) => item.key === task)?.label || 'Post'
+  const taskLabel = task === 'sbm' ? 'The Library' : SITE_CONFIG.tasks.find((item) => item.key === task)?.label || 'Resource'
   const strong = index % 5 === 0
 
   return (
@@ -96,10 +99,15 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
   const category = (resolved.category || '').trim().toLowerCase()
   const task = (resolved.task || '').trim().toLowerCase()
   const useMaster = resolved.master !== '0'
-  const feed = await fetchSiteFeed(useMaster ? 1000 : 300, useMaster ? { fresh: true, category: category || undefined, task: task || undefined } : undefined)
-  const posts = feed?.posts?.length ? feed.posts : useMaster ? [] : SITE_CONFIG.tasks.filter((item) => item.enabled).flatMap((item) => getMockPostsForTask(item.key))
+  const visibleTask = task && !isUiHiddenTask(task) ? task : ''
+  const feed = await fetchSiteFeed(useMaster ? 1000 : 300, useMaster ? { fresh: true, category: category || undefined, task: visibleTask || undefined } : undefined)
+  const posts = (feed?.posts?.length ? feed.posts : useMaster ? [] : SITE_CONFIG.tasks.filter((item) => item.enabled && !isUiHiddenTask(item.key)).flatMap((item) => getMockPostsForTask(item.key)))
+    .filter((post) => {
+      const key = getPostTaskKey(post)
+      return !key || !isUiHiddenTask(key)
+    })
   const results = posts.filter((post) => matches(post, normalized, category, task)).slice(0, normalized ? 80 : 36)
-  const enabledTasks = SITE_CONFIG.tasks.filter((item) => item.enabled)
+  const enabledTasks = SITE_CONFIG.tasks.filter((item) => item.enabled && !isUiHiddenTask(item.key))
 
   return (
     <EditableSiteShell>
@@ -122,9 +130,9 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
                   <Filter className="h-4 w-4 opacity-45" />
                   <input name="category" defaultValue={category} placeholder="Category" className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-current/35" />
                 </label>
-                <select name="task" defaultValue={task} className="rounded-2xl border border-[var(--editable-border)] bg-white px-4 py-3 text-sm font-black outline-none">
+                <select name="task" defaultValue={visibleTask} className="rounded-2xl border border-[var(--editable-border)] bg-white px-4 py-3 text-sm font-black outline-none">
                   <option value="">All content types</option>
-                  {enabledTasks.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+                  {enabledTasks.map((item) => <option key={item.key} value={item.key}>{item.key === 'sbm' ? 'The Library' : item.label}</option>)}
                 </select>
               </div>
               <button className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[var(--editable-page-text,#2f1d16)] px-6 text-sm font-black uppercase tracking-[0.18em] text-[var(--editable-page-bg,#fff7ee)] transition hover:-translate-y-0.5" type="submit">Search</button>
@@ -136,7 +144,7 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
               <p className="text-xs font-black uppercase tracking-[0.24em] opacity-50">{results.length} results</p>
               <h2 className="mt-2 text-3xl font-black tracking-[-0.06em]">{query ? `Results for “${query}”` : pagesContent.search.resultsTitle}</h2>
             </div>
-            <Link href="/article" className="inline-flex items-center gap-2 rounded-full border border-[var(--editable-border)] bg-white px-5 py-3 text-sm font-black">Browse latest <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/sbm" className="inline-flex items-center gap-2 rounded-full border border-[var(--editable-border)] bg-white px-5 py-3 text-sm font-black">Browse resources <ArrowRight className="h-4 w-4" /></Link>
           </div>
 
           {results.length ? (
@@ -149,6 +157,9 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
               <p className="mt-3 text-sm font-semibold opacity-60">Try a different keyword, task type, or category.</p>
             </div>
           )}
+          <div className="mt-10">
+            <Ads slot="footer" showLabel className="mx-auto w-full" />
+          </div>
         </section>
       </main>
     </EditableSiteShell>
